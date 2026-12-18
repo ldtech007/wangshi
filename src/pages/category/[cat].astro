@@ -1,0 +1,39 @@
+---
+import Base from '../../layouts/Base.astro';
+import { CATEGORIES } from '../../lib/categories';
+export function getStaticPaths() {
+  return CATEGORIES.map((c) => ({ params: { cat: c.slug }, props: { cat: c } }));
+}
+const { cat } = Astro.props;
+const posts = (await Astro.glob('../../../content/posts/*.md'))
+  .filter((p) => p.frontmatter.category === cat.slug)
+  .sort((a, b) => String(b.frontmatter.date).localeCompare(String(a.frontmatter.date)));
+const slug = (p: any) => p.file.split('/').pop().replace(/\.md$/, '');
+const url = `https://wangshi.ldtiger.com/category/${cat.slug}/`;
+const jsonLd = [
+  { '@type': 'CollectionPage', name: cat.name, url, inLanguage: 'zh-CN',
+    description: `${cat.name}：${cat.desc}`,
+    isPartOf: { '@id': 'https://wangshi.ldtiger.com/#website' } },
+  { '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: '编程网事', item: 'https://wangshi.ldtiger.com/' },
+    { '@type': 'ListItem', position: 2, name: cat.name, item: url } ] },
+];
+---
+<Base title={`${cat.name}：${cat.search} - 编程网事`}
+      description={`${cat.name}：${cat.desc}。${cat.search}，能直接抄的清单和话术，编程网事干货沉淀。`}
+      jsonLd={jsonLd}>
+  <h1>{cat.name}</h1>
+  <p>{cat.desc}。这一栏解决的是：{cat.search}。</p>
+  {posts.length === 0
+    ? <p>这一类还在攒，公众号「编程网事」先发，这里随后存档。扫码关注不迷路。</p>
+    : <ul class="posts">{posts.map((p) => (
+        <li>
+          <a class="t" href={`/posts/${slug(p)}/`}>{p.frontmatter.title}</a>
+          <div class="d">{p.frontmatter.description}</div>
+          <div class="meta">{p.frontmatter.date}</div>
+        </li>))}
+      </ul>}
+  <h2>其他栏目</h2>
+  <p>{CATEGORIES.filter((c) => c.slug !== cat.slug).map((c) => (
+    <span><a href={`/category/${c.slug}/`}>{c.name}</a> · </span>))}</p>
+</Base>
