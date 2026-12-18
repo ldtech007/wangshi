@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import { CATEGORIES, categoryName } from '../lib/categories';
+const posts = (await Astro.glob('../../content/posts/*.md'))
+  .sort((a, b) => String(b.frontmatter.date).localeCompare(String(a.frontmatter.date)));
+const slug = (p: any) => p.file.split('/').pop().replace(/\.md$/, '');
+---
+<Base title="编程网事 - 程序员职场干货：面试通关、跳槽算账、被裁赔偿清单"
+      description="编程网事干货沉淀站：面试通关模板、跳槽算账清单、校招计划、每日一题、AI实战、被裁赔偿怎么算。能直接抄的清单，替打工人算账。">
+  <h1>干货沉淀</h1>
+  <p>公众号「编程网事」每天发的干货，在这里存档成能搜到的长尾页。面试怎么答、谈薪怎么开口、被裁赔偿怎么算——都是能直接抄的清单。</p>
+  {CATEGORIES.map((c) => (
+    <p><a href={`/category/${c.slug}/`}><strong>{c.name}</strong></a>：{c.desc}</p>
+  ))}
+  <h2>最新文章</h2>
+  <ul class="posts">
+    {posts.map((p) => (
+      <li>
+        <a class="t" href={`/posts/${slug(p)}/`}>{p.frontmatter.title}</a>
+        <div class="d">{p.frontmatter.description}</div>
+        <div class="meta">{p.frontmatter.date} · {categoryName(p.frontmatter.category)}</div>
+      </li>
+    ))}
+  </ul>
+</Base>
