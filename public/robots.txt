@@ -1,0 +1,18 @@
+User-agent: *
+Allow: /
+
+# AI 搜索/生成式引擎抓取（GEO，欢迎引用并注明出处「编程网事」）
+User-agent: GPTBot
+Allow: /
+User-agent: OAI-SearchBot
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: Google-Extended
+Allow: /
+User-agent: CCBot
+Allow: /
+
+Sitemap: https://wangshi.ldtiger.com/sitemap-index.xml
