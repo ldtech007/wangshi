@@ -3,6 +3,7 @@ import { CATEGORIES } from '../lib/categories';
 interface Props { title: string; description: string; type?: string; date?: string; jsonLd?: object[]; }
 const { title, description, type = 'website', date, jsonLd = [] } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const path = Astro.url.pathname;
 ---
 <!doctype html>
 <html lang="zh-CN">
@@ -31,53 +32,126 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
       { '@type': 'Organization', '@id': 'https://wangshi.ldtiger.com/#org',
         name: '编程网事', url: 'https://wangshi.ldtiger.com/',
         logo: 'https://wangshi.ldtiger.com/qrcode-gzh.png',
-        description: '微信公众号「编程网事」：程序员职场干货，每天3篇，替打工人算账',
+        description: '微信公众号「编程网事」：替打工人算账，面试、跳槽、校招、AI实战的实用文章',
         sameAs: ['https://www.ldtiger.com'] },
       { '@type': 'WebSite', '@id': 'https://wangshi.ldtiger.com/#website',
         name: '编程网事', url: 'https://wangshi.ldtiger.com/', inLanguage: 'zh-CN',
         publisher: { '@id': 'https://wangshi.ldtiger.com/#org' },
-        description: '程序员职场干货沉淀：面试通关、跳槽算账、校招计划、每日一题、AI实战、打工避坑' },
+        description: '程序员职场实用文章：面试通关、跳槽算账、校招计划、每日一题、AI实战、打工避坑' },
       ...jsonLd,
     ],
   })} />
   <style>
-    :root { --ink:#1f2328; --muted:#656d76; --line:#d8dee4; --accent:#b34700; --bg:#fff; }
-    * { box-sizing: border-box; }
-    body { margin:0; color:var(--ink); background:var(--bg);
-      font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; line-height:1.75; }
-    a { color:var(--ink); text-decoration:none; }
-    a:hover { color:var(--accent); }
-    header.site { border-bottom:1px solid var(--line); }
-    header.site .wrap { display:flex; align-items:baseline; gap:24px; flex-wrap:wrap; padding:18px 20px; }
-    .logo { font-size:24px; font-weight:800; }
-    .tagline { color:var(--muted); font-size:14px; }
-    nav.cats { display:flex; gap:16px; flex-wrap:wrap; font-size:15px; }
-    .wrap { max-width:1080px; margin:0 auto; padding:0 20px; }
-    .layout { display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:40px; padding:28px 20px 48px; }
-    @media (max-width:820px){ .layout{grid-template-columns:1fr;} }
-    aside .qr-card { border:1px solid var(--line); border-radius:12px; padding:18px; text-align:center; position:sticky; top:20px; }
-    aside .qr-card img { width:180px; height:180px; }
-    aside .qr-card p { margin:8px 0 0; font-size:14px; color:var(--muted); }
-    aside .qr-card strong { color:var(--ink); font-size:16px; }
-    footer.site { border-top:1px solid var(--line); padding:32px 20px; text-align:center; color:var(--muted); font-size:14px; }
-    footer.site img { width:140px; height:140px; display:block; margin:0 auto 10px; }
-    article.post h1 { font-size:28px; line-height:1.4; }
-    article.post img { max-width:100%; height:auto; }
-    article.post pre { overflow:auto; background:#f6f8fa; padding:14px; border-radius:8px; }
-    .meta { color:var(--muted); font-size:14px; }
-    ul.posts { list-style:none; padding:0; }
-    ul.posts li { padding:16px 0; border-bottom:1px solid var(--line); }
-    ul.posts .t { font-size:19px; font-weight:700; }
-    ul.posts .d { color:var(--muted); font-size:15px; margin-top:4px; }
+    :root{
+      --ink:#24292f; --muted:#6a737d; --faint:#959da5;
+      --line:#e6e9ec; --line-soft:#eef1f3;
+      --accent:#c2410c; --accent-soft:#fff4ed;
+      --bg:#fff; --bg-soft:#f7f8f9; --code-bg:#f6f8fa;
+      --radius:14px;
+    }
+    *{box-sizing:border-box}
+    html{-webkit-text-size-adjust:100%}
+    body{margin:0;color:var(--ink);background:var(--bg);
+      font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+      font-size:16.5px;line-height:1.8;letter-spacing:.01em}
+    a{color:var(--ink);text-decoration:none;transition:color .15s}
+    a:hover{color:var(--accent)}
+    .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+    /* 顶栏 */
+    header.site{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);
+      backdrop-filter:saturate(1.4) blur(8px);border-bottom:1px solid var(--line)}
+    header.site .wrap{display:flex;align-items:center;gap:28px;min-height:64px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+    .brand{display:flex;align-items:baseline;gap:12px;margin-right:auto}
+    .logo{font-size:23px;font-weight:800;letter-spacing:.02em}
+    .logo:hover{color:var(--ink)}
+    .tagline{color:var(--faint);font-size:13.5px}
+    nav.cats{display:flex;gap:4px;flex-wrap:wrap}
+    nav.cats a{padding:6px 12px;border-radius:999px;font-size:15px;color:#3d444d}
+    nav.cats a:hover{background:var(--bg-soft);color:var(--accent)}
+    nav.cats a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+
+    /* 布局 */
+    .layout{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:56px;padding:40px 24px 72px}
+    main{min-width:0}
+    @media(max-width:860px){.layout{grid-template-columns:1fr;gap:36px;padding:28px 20px 56px}
+      header.site .wrap{padding-left:20px;padding-right:20px}.tagline{display:none}}
+
+    /* 侧栏二维码 */
+    aside .qr-card{border:1px solid var(--line);border-radius:var(--radius);padding:24px 20px;
+      text-align:center;position:sticky;top:88px;background:var(--bg)}
+    aside .qr-card img{width:176px;height:176px;border-radius:8px}
+    aside .qr-card strong{display:block;margin-top:14px;font-size:16px}
+    aside .qr-card p{margin:6px 0 0;font-size:13.5px;line-height:1.7;color:var(--muted)}
+
+    /* 页尾 */
+    footer.site{border-top:1px solid var(--line);background:var(--bg-soft);padding:44px 20px 40px;text-align:center}
+    footer.site img{width:132px;height:132px;border-radius:10px;background:#fff;padding:6px;border:1px solid var(--line)}
+    footer.site p{margin:14px 0 0;color:var(--muted);font-size:14px}
+    footer.site .foot-cats{margin-top:18px;display:flex;gap:18px;justify-content:center;flex-wrap:wrap;font-size:14px}
+    footer.site .foot-cats a{color:var(--muted)} footer.site .foot-cats a:hover{color:var(--accent)}
+
+    /* 通用排版 */
+    h1{font-size:31px;line-height:1.35;margin:0 0 14px;letter-spacing:.01em}
+    h2{font-size:21px;line-height:1.45;margin:40px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line-soft)}
+    h3{font-size:17.5px;margin:28px 0 10px}
+    p{margin:0 0 16px}
+    .lead{color:#3d444d;font-size:17px}
+    .meta{color:var(--faint);font-size:13.5px}
+    .meta a{color:var(--muted)} .meta a:hover{color:var(--accent)}
+    .crumb{color:var(--faint);font-size:13.5px;margin-bottom:18px}
+    .crumb a{color:var(--muted)} .crumb a:hover{color:var(--accent)}
+    .crumb .sep{margin:0 8px}
+
+    /* 分类卡片 */
+    .cat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin:26px 0 8px}
+    @media(max-width:640px){.cat-grid{grid-template-columns:1fr}}
+    .cat-card{display:block;border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;transition:border-color .15s,box-shadow .15s,transform .15s}
+    .cat-card:hover{border-color:#f0c9ae;box-shadow:0 6px 20px rgba(194,65,12,.07);transform:translateY(-1px)}
+    .cat-card .name{font-size:18px;font-weight:700}
+    .cat-card .name::after{content:" →";color:var(--accent);font-weight:400;opacity:0;transition:opacity .15s}
+    .cat-card:hover .name::after{opacity:1}
+    .cat-card .desc{margin-top:6px;color:var(--muted);font-size:14.5px;line-height:1.7}
+
+    /* 文章列表 */
+    ul.posts{list-style:none;margin:0;padding:0}
+    ul.posts li{padding:20px 2px;border-bottom:1px solid var(--line-soft)}
+    ul.posts li:last-child{border-bottom:none}
+    ul.posts .t{font-size:19px;font-weight:700;line-height:1.5}
+    ul.posts .d{color:var(--muted);font-size:15px;line-height:1.7;margin-top:6px}
+    ul.posts .meta{margin-top:8px}
+    .empty{border:1px dashed var(--line);border-radius:var(--radius);padding:28px 24px;color:var(--muted);background:var(--bg-soft)}
+    .other-cats{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+    .other-cats a{border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-size:14px;color:#3d444d}
+    .other-cats a:hover{border-color:#f0c9ae;color:var(--accent);background:var(--accent-soft)}
+
+    /* 文章正文 */
+    article.post h1{font-size:30px}
+    article.post .meta{margin-bottom:28px;padding-bottom:18px;border-bottom:1px solid var(--line-soft)}
+    article.post img{max-width:100%;height:auto;border-radius:10px;border:1px solid var(--line-soft);margin:10px 0}
+    article.post pre{overflow:auto;background:var(--code-bg);border:1px solid var(--line-soft);
+      padding:16px 18px;border-radius:10px;font-size:14px;line-height:1.65}
+    article.post code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+    article.post :not(pre)>code{background:var(--code-bg);padding:2px 6px;border-radius:5px}
+    article.post blockquote{margin:18px 0;padding:4px 18px;border-left:3px solid #f0c9ae;color:#3d444d;background:var(--accent-soft);border-radius:0 8px 8px 0}
+    article.post table{border-collapse:collapse;width:100%;margin:18px 0;font-size:15px;display:block;overflow-x:auto}
+    article.post th,article.post td{border:1px solid var(--line);padding:9px 13px;text-align:left}
+    article.post th{background:var(--bg-soft)}
+    article.post ul,article.post ol{padding-left:1.4em;margin:0 0 16px}
+    article.post li{margin:5px 0}
+    article.post hr{border:none;border-top:1px solid var(--line);margin:32px 0}
+    article.post a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
   </style>
 </head>
 <body>
   <header class="site">
     <div class="wrap">
-      <a class="logo" href="/">编程网事</a>
-      <span class="tagline">替打工人算账的干货站</span>
+      <div class="brand">
+        <a class="logo" href="/">编程网事</a>
+        <span class="tagline">替打工人算账</span>
+      </div>
       <nav class="cats">
-        {CATEGORIES.map((c) => <a href={`/category/${c.slug}/`}>{c.name}</a>)}
+        {CATEGORIES.map((c) => <a class={path.startsWith(`/category/${c.slug}/`) ? 'on' : ''} href={`/category/${c.slug}/`}>{c.name}</a>)}
       </nav>
     </div>
   </header>
@@ -85,15 +159,19 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     <main><slot /></main>
     <aside>
       <div class="qr-card">
-        <img src="/qrcode-gzh.png" alt="微信公众号「编程网事」二维码" width="180" height="180" />
-        <p><strong>关注公众号「编程网事」</strong></p>
-        <p>微信扫码关注，每天 3 篇：热点焦虑、纯干货、纯八卦。干货先在公众号发，这里沉淀存档。</p>
+        <img src="/qrcode-gzh.png" alt="微信公众号「编程网事」二维码" width="176" height="176" />
+        <strong>关注公众号「编程网事」</strong>
+        <p>微信扫一扫，文章先在公众号发，这里存档，方便随时搜、随时翻。</p>
       </div>
     </aside>
   </div>
   <footer class="site">
-    <img src="/qrcode-gzh.png" alt="微信公众号「编程网事」二维码" width="140" height="140" />
-    <p>微信扫码关注公众号「编程网事」 · <a href="https://www.ldtiger.com">ldtiger.com</a></p>
+    <img src="/qrcode-gzh.png" alt="微信公众号「编程网事」二维码" width="132" height="132" />
+    <p>微信扫码关注公众号「编程网事」</p>
+    <div class="foot-cats">
+      {CATEGORIES.map((c) => <a href={`/category/${c.slug}/`}>{c.name}</a>)}
+      <a href="https://www.ldtiger.com">ldtiger.com</a>
+    </div>
   </footer>
 </body>
 </html>
