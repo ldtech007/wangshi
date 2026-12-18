@@ -31,6 +31,7 @@ const jsonLd = [
 <Base title={`${fm.title} - 编程网事`} description={fm.description}
       type="article" date={fm.date} jsonLd={jsonLd}>
   <article class="post">
+    <div class="crumb"><a href="/">编程网事</a><span class="sep">/</span><a href={`/category/${fm.category}/`}>{categoryName(fm.category)}</a></div>
     <h1>{fm.title}</h1>
     <p class="meta">{fm.date} · <a href={`/category/${fm.category}/`}>{categoryName(fm.category)}</a> · 首发于微信公众号「编程网事」</p>
     <Content />
@@ -43,6 +44,6 @@ const jsonLd = [
       </ul>
     </section>)}
   <h2>其他栏目</h2>
-  <p>{CATEGORIES.filter((c) => c.slug !== fm.category).map((c) => (
-    <span><a href={`/category/${c.slug}/`}>{c.name}</a> · </span>))}</p>
+  <div class="other-cats">{CATEGORIES.filter((c) => c.slug !== fm.category).map((c) => (
+    <a href={`/category/${c.slug}/`}>{c.name}</a>))}</div>
 </Base>
