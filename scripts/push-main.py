@@ -51,7 +51,7 @@ def local_files() -> list[pathlib.Path]:
             out.append(p)
     for d in sorted(DIRS):
         out.extend(sorted((LOCAL / d).rglob('*')))
-    return [p for p in out if p.is_file()]
+    return [p for p in out if p.is_file() and '__pycache__' not in p.parts]
 
 
 def refresh_sitemap_mirror() -> None:
