@@ -20,12 +20,13 @@ const jsonLd = [
 ];
 ---
 <Base title={`${cat.name}：${cat.search} - 编程网事`}
-      description={`${cat.name}：${cat.desc}。${cat.search}，能直接抄的清单和话术，编程网事干货沉淀。`}
+      description={`${cat.name}：${cat.desc}。${cat.search}，能直接抄的清单和话术，编程网事出品。`}
       jsonLd={jsonLd}>
+  <div class="crumb"><a href="/">编程网事</a><span class="sep">/</span>{cat.name}</div>
   <h1>{cat.name}</h1>
-  <p>{cat.desc}。这一栏解决的是：{cat.search}。</p>
+  <p class="lead">{cat.desc}。这一栏解决的是：{cat.search}。</p>
   {posts.length === 0
-    ? <p>这一类还在攒，公众号「编程网事」先发，这里随后存档。扫码关注不迷路。</p>
+    ? <p class="empty">这一栏的文章还在攒，先在公众号「编程网事」发，这里随后存档。扫码关注不迷路。</p>
     : <ul class="posts">{posts.map((p) => (
         <li>
           <a class="t" href={`/posts/${slug(p)}/`}>{p.frontmatter.title}</a>
@@ -34,6 +35,6 @@ const jsonLd = [
         </li>))}
       </ul>}
   <h2>其他栏目</h2>
-  <p>{CATEGORIES.filter((c) => c.slug !== cat.slug).map((c) => (
-    <span><a href={`/category/${c.slug}/`}>{c.name}</a> · </span>))}</p>
+  <div class="other-cats">{CATEGORIES.filter((c) => c.slug !== cat.slug).map((c) => (
+    <a href={`/category/${c.slug}/`}>{c.name}</a>))}</div>
 </Base>
