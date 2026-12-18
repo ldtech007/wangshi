@@ -24,7 +24,7 @@ ROOT_FILES = {
     'astro.config.mjs', 'package.json', 'package-lock.json',
     'tsconfig.json', 'README.md', '.gitignore',
 }
-DIRS = {'src', 'public', 'content', 'scripts'}
+DIRS = {'src', 'public', 'content', 'scripts', 'docs'}
 
 
 def gh(method: str, path: str, body: dict | None = None) -> dict:
@@ -54,7 +54,27 @@ def local_files() -> list[pathlib.Path]:
     return [p for p in out if p.is_file()]
 
 
+def refresh_sitemap_mirror() -> None:
+    """Mirror dist sitemap into docs/ for GitHub Pages (Google cannot
+    fetch the Tencent server). Page URLs stay wangshi.ldtiger.com;
+    only the index's child loc points at the Pages copy."""
+    dist = LOCAL / 'dist'
+    child = dist / 'sitemap-0.xml'
+    index = dist / 'sitemap-index.xml'
+    if not (child.exists() and index.exists()):
+        return
+    docs = LOCAL / 'docs'
+    docs.mkdir(exist_ok=True)
+    (docs / 'sitemap-0.xml').write_bytes(child.read_bytes())
+    (docs / 'sitemap-index.xml').write_text(
+        index.read_text().replace(
+            'https://wangshi.ldtiger.com/sitemap-0.xml',
+            'https://ldtech007.github.io/wangshi/sitemap-0.xml'))
+    (docs / '.nojekyll').touch()
+
+
 def main() -> int:
+    refresh_sitemap_mirror()
     try:
         tree = gh('GET', f'/repos/{REPO}/git/trees/{BRANCH}?recursive=1')
         remote = {t['path']: t['sha'] for t in tree.get('tree', [])}
