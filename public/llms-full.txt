@@ -67,3 +67,304 @@ N 就是你在公司干的年限：满一年算 1 个月，满半年不满一年
 先收藏，转给那个最近总说「感觉要出事」的同事。你们公司谈赔偿，一般给到 N+几？评论区说说，让后面的人心里有个底。
 
 （普法参考，不构成法律意见；个案请咨询执业律师。依据《劳动合同法》第 40、41、46、47、87 条）
+
+
+---
+
+# LRU缓存手写：Python和C++完整代码
+
+https://wangshi.ldtiger.com/posts/20261219-lru-cache/
+
+---
+title: "LRU缓存手写：Python和C++完整代码"
+description: "面试手写LRU缓存完整代码，哈希表加双向链表，get和put都是O(1)，附收藏卡。编程网事出品。"
+date: "2026-12-19"
+category: "suanfa"
+tags: ["LRU缓存","算法题","面试手写代码"]
+---
+
+面试手写 LRU，十个人里能一次写对的，不多。
+
+不是难在思路。思路一句话就说完了：**最近用过的放前面，满了踢最久没用的。**难在手写时漏步骤：get 命中忘了挪位置，删尾巴忘了删哈希表，更新已有 key 当成新 key 又插一遍。
+
+这篇把能直接抄的版本给你，Python 和 C++ 都有。
+
+![LRU 两件套](/images/20261219-lru-cache/fig1.png)
+
+**先说清它到底是个啥**
+
+LRU 是个缓存。缓存就是个小仓库，容量有限，比如只能放 2 条数据。新数据进来、仓库满了，就得扔一条。扔哪条？扔最久没被用过的那条。LRU 就是这个扔法的大名：Least Recently Used，最近最少使用。
+
+要快，就得两件套一起上。哈希表（Python 里就是 dict）负责一步找到数据；双向链表负责排队，谁刚被用过谁站前面，谁最久没用谁站尾巴，踢人时直接踢尾巴。两个操作都是 O(1)，说白了就是不管仓库多大，速度都不变。
+
+**get 和 put，各走三步**
+
+![get 和 put 三步](/images/20261219-lru-cache/fig2.png)
+
+get：查哈希表，没有返回 -1；有，把这个节点挪到头部，再返回它的值。**挪头部这一步漏了，你写的就不是 LRU，是个普通缓存。**
+
+put：key 已经在了，改值、挪头部，完事；key 不在，新建节点放头部，哈希表记一笔；放完超了容量，删尾巴节点，哈希表里那条也一起删。最后这个同步删除，漏了的话哈希表里会留个指向已删节点的野指针，后面全是 bug。
+
+还有个小技巧：链表两头各放一个不存数据的哑节点 head 和 tail。好处是插入、删除永远不用判空，代码少一半的 if。手写时这个最省心。
+
+**Python 版，直接抄**
+
+```python
+class Node:
+    def __init__(self, key=0, val=0):
+        self.key, self.val = key, val
+        self.prev = self.next = None
+
+class LRUCache:
+    def __init__(self, capacity):
+        self.cap = capacity
+        self.cache = {}                 # key -> 节点
+        self.head, self.tail = Node(), Node()  # 哑节点
+        self.head.next, self.tail.prev = self.tail, self.head
+
+    def _remove(self, node):            # 把节点从链表摘下来
+        node.prev.next = node.next
+        node.next.prev = node.prev
+
+    def _add_head(self, node):          # 插到头部（最近使用）
+        node.next = self.head.next
+        node.prev = self.head
+        self.head.next.prev = node
+        self.head.next = node
+
+    def get(self, key):
+        if key not in self.cache:
+            return -1
+        node = self.cache[key]
+        self._remove(node)
+        self._add_head(node)            # 用过就挪前面，别漏
+        return node.val
+
+    def put(self, key, value):
+        if key in self.cache:           # 已有：改值+挪头部
+            node = self.cache[key]
+            node.val = value
+            self._remove(node)
+            self._add_head(node)
+            return
+        node = Node(key, value)         # 没有：新建放头部
+        self.cache[key] = node
+        self._add_head(node)
+        if len(self.cache) > self.cap:  # 超容量：踢尾巴
+            last = self.tail.prev
+            self._remove(last)
+            del self.cache[last.key]    # 哈希表同步删，别漏
+```
+
+嫌手写链表麻烦，Python 还有偷懒版，面试时先说思路、再亮这个，一般也过：
+
+```python
+from collections import OrderedDict
+
+class LRUCache:
+    def __init__(self, capacity):
+        self.cap = capacity
+        self.cache = OrderedDict()
+
+    def get(self, key):
+        if key not in self.cache:
+            return -1
+        self.cache.move_to_end(key)     # 挪到最后=最近使用
+        return self.cache[key]
+
+    def put(self, key, value):
+        if key in self.cache:
+            self.cache.move_to_end(key)
+        self.cache[key] = value
+        if len(self.cache) > self.cap:
+            self.cache.popitem(last=False)  # 删最久没用的
+```
+
+**C++ 版，同一个骨架**
+
+```cpp
+struct Node {
+    int key, val;
+    Node *prev, *next;
+    Node(int k = 0, int v = 0) : key(k), val(v), prev(nullptr), next(nullptr) {}
+};
+
+class LRUCache {
+    int cap;
+    unordered_map<int, Node*> cache;    // key -> 节点
+    Node *head, *tail;                  // 哑节点
+    void removeNode(Node* node) {
+        node->prev->next = node->next;
+        node->next->prev = node->prev;
+    }
+    void addHead(Node* node) {
+        node->next = head->next;
+        node->prev = head;
+        head->next->prev = node;
+        head->next = node;
+    }
+public:
+    LRUCache(int capacity) : cap(capacity) {
+        head = new Node(); tail = new Node();
+        head->next = tail; tail->prev = head;
+    }
+    int get(int key) {
+        auto it = cache.find(key);
+        if (it == cache.end()) return -1;
+        Node* node = it->second;
+        removeNode(node);
+        addHead(node);                  // 用过就挪前面
+        return node->val;
+    }
+    void put(int key, int value) {
+        auto it = cache.find(key);
+        if (it != cache.end()) {        // 已有：改值+挪头部
+            Node* node = it->second;
+            node->val = value;
+            removeNode(node);
+            addHead(node);
+            return;
+        }
+        Node* node = new Node(key, value);
+        cache[key] = node;
+        addHead(node);
+        if ((int)cache.size() > cap) {  // 超容量：踢尾巴
+            Node* last = tail->prev;
+            removeNode(last);
+            cache.erase(last->key);     // 哈希表同步删
+            delete last;
+        }
+    }
+};
+```
+
+复杂度记一句就够：**get 和 put 都是 O(1)，空间 O(capacity)。**面试官追问为什么不用数组，你就回：数组删中间元素要挪一串，是 O(n)；链表摘节点只改两个指针。
+
+**最后这张卡，截图存手机里**
+
+![LRU 收藏卡](/images/20261219-lru-cache/fig3.png)
+
+先收藏，面试前一晚翻出来默写一遍，比刷十道新题管用。转给那个最近在准备面试的同事，他大概率正卡在这道上。
+
+你上次手写 LRU，是卡在挪头部，还是卡在删尾巴？评论区说说。回复「算法」领每日一题合集，免费的，慢慢攒。
+
+
+
+---
+
+# 拿完年终奖再辞职？跳槽先算这笔账
+
+https://wangshi.ldtiger.com/posts/20261219-nianzhongjiang-tiaocao/
+
+---
+title: "拿完年终奖再辞职？跳槽先算这笔账"
+description: "年终奖没到账想跳槽，先算差额：年终奖金额、新offer总包、试用期折扣、离职日期卡点。编程网事出品。"
+date: "2026-12-19"
+category: "tanxin-tiaocao"
+tags: ["年终奖","跳槽算账","离职"]
+---
+
+年底这阵子，想跑的人特别多。
+
+活干了一年，年终奖还没到账，offer 已经在手里催入职了。走，还是等？这事别凭感觉，算笔账就清楚了。
+
+先说个最常见的例子。月薪 3 万，年终奖 2 个月，就是 6 万。新 offer 月薪多 5 千，听着不少，一年多出来也是 6 万。**刚好打平。**你为这 5 千放弃 6 万年终奖，等于白忙活一年，还搭上试用期的风险。
+
+![年终奖算账卡](/images/20261219-nianzhongjiang-tiaocao/fig1.png)
+
+**先把三个数查清楚**
+
+第一个，你的年终奖到底发不发、发多少、哪天发。别听口头承诺，翻合同和员工手册。很多公司写的是「发放日在职员工才享有」，差一天，6 万就没了。也有公司年终奖和绩效系数挂钩，系数没公布之前，你以为的 2 个月可能只剩 1 个月。
+
+第二个，新 offer 的总包拆开算。月薪乘月数，再加签字费、年终奖、期权（期权按最保守算，上市前都当没有）。只比月薪是最容易吃亏的比法：这边 15 薪、那边 13 薪，月薪高 3 千，总包反而低。
+
+第三个，试用期打几折。试用期 6 个月、工资 8 折，月薪 3 万 5 的 offer，试用期每月少 7 千，半年少 4 万 2。这笔钱得算进「跳槽成本」里。
+
+**这三种情况，放弃年终奖也值**
+
+![放弃年终奖也值的三种情况](/images/20261219-nianzhongjiang-tiaocao/fig2.png)
+
+一是新 offer 总包明显高出一截，高出的部分盖得过年终奖，而且写进了合同、不是口头画饼。二是现公司已经风雨飘摇，你在裁员名单边缘，年终奖发不发得出来都是问号，硬等可能两头空。三是状态已经撑不住了，身体在报警，这种账不能只算钱。
+
+反过来，最亏的走法是：offer 还没落纸、只为赌一口气、年终奖差半个月到账。气消了，钱也没了。
+
+还有个中间路线很多人不知道：**跟新公司谈入职日期，或者谈签字费补年终奖损失。**「我放弃 6 万年终奖提前入职，能不能补签字费」这句话，年底说出口一点不丢人，HR 见得多了。能补一半，你这笔账就翻过来了。谈的时候把年终奖的发放规则截图备好，有凭有据，成功率更高。
+
+**离职日期，卡在哪天最划算**
+
+如果决定等，离职日期就卡在年终奖到账之后再提。提离职有 30 天交接期，倒推一下：年终奖 1 月底发，你 1 月初提、2 月初走，正好无缝。别年终奖还没到账就先把辞职信交了，有些公司一收到辞职信，年终奖直接按「不在职」处理，你哭都没地方哭。
+
+社保也别断。断一个月，医保、购房资格、落户积分都可能受影响。两边入职日期衔接不上，自己找渠道补缴的钱，也算进账里。
+
+**最后一张卡，收藏了慢慢算**
+
+![辞职前收藏卡](/images/20261219-nianzhongjiang-tiaocao/fig3.png)
+
+年底想跑不是错，稀里糊涂跑才是。把差额算成一个具体数字，你心里就有底了：差 6 万，你愿不愿意为新机会付这 6 万？愿意，就走得干脆；不愿意，就安心等到账，这半个月不丢人。
+
+先收藏，转给那个天天说「拿完年终奖就跑」的同事。你们公司年终奖一般几个月、哪天发？评论区报个数，让后面的人参考。回复「算账」领跳槽算账清单，免费的。
+
+
+
+---
+
+# 面试离职原因怎么说：模板和雷区
+
+https://wangshi.ldtiger.com/posts/20261219-lizhi-yuanyin/
+
+---
+title: "面试离职原因怎么说：模板和雷区"
+description: "面试被问离职原因怎么答，被裁直说，先给事实再给方向，附三句模板和雷区清单。编程网事出品。"
+date: "2026-12-19"
+category: "mianshi-huashu"
+tags: ["离职原因","面试话术","被裁"]
+---
+
+面试官问「为什么离职」，十个人有八个栽在这题上。
+
+不是你说得不对，是你说了真话的错误版本。「和领导合不来」「加班太多」「工资太低」——句句是实话，句句扣分。面试官怕的不是你离职，是你把同样的理由带到他这儿再演一遍。
+
+这篇给你能直接抄的说法。年底面试多，先收藏。
+
+![离职原因模板卡](/images/20261219-lizhi-yuanyin/fig1.png)
+
+**先给事实，再给方向，最后给确定性**
+
+好用的结构就三段。第一段说事实：岗位没了、业务调整了、方向变了。第二段说方向：我想往哪走，而你们这儿正好有。第三段给确定性：交接完了、随时能入职、不会干三个月又跑。
+
+照着念的版本，长这样：
+
+> 「我上一家业务线调整，我的岗位被合并到另一个组，做的事和我入职时定的方向差挺远。我想继续往后端架构这个方向走，你们这个岗位正好是做这块的，所以我投了。离职手续已经办完，随时可以入职。」
+
+听出来没？没有一句吐槽，没有一个人的坏话。面试官听完只会想：这人方向清楚，能马上干活。
+
+**被裁的，就直说被裁**
+
+年底被裁再找工作的人很多，这事真不用藏。背调一查，离职证明、社保记录全对得上，你编个「主动离职」，反而显得心虚。
+
+直说的版本：
+
+> 「公司年底业务收缩，我们整个组被裁了，赔偿按 N+1 给的，手续都结清了。说实话有点突然，但也让我想清楚了，下一份工作我想找业务更稳、方向更对口的，你们这个岗位我研究过，比较匹配。」
+
+**被裁不可怕，怕的是你说不清下一步想干嘛。**把「为什么是你们」讲具体，这题就过了。
+
+**这三句，千万别说**
+
+![离职原因雷区卡](/images/20261219-lizhi-yuanyin/fig2.png)
+
+「和领导合不来」——下一个领导听完，心里想的是你会不会也和我合不来。「公司太卷」——他默认你吃不了苦，他那儿也卷。「工资太低」——只谈钱的人，默认还会为钱走，公司不敢投资源培养你。
+
+实在是钱和加班的原因，换个说法就行。工资低，换成「想找一个成长空间和回报更匹配的平台」；加班多，换成「想找节奏更可持续、能长期做下去的团队」。意思没变，听感完全不一样。
+
+**被追问怎么办**
+
+面试官追问，多半是想看你前后矛不矛盾。办法就一个：**重复同一套说法，补充细节，不换理由。**第一次说业务调整，追问时还是业务调整，再补一句时间线和你当时负责什么。千万别被问急了，把真话的错误版本抖出来。
+
+还有个细节：离职原因和期望薪资要对得上。你说「想往架构方向发展」，期望薪资却只报了个比上一份高 5 千的数，面试官会觉得你其实就是为钱。方向和钱都想要，就大大方方说：方向对口，总包希望在合理区间。坦荡比遮掩加分。
+
+**最后一张卡，面试前默念一遍**
+
+![离职原因收藏卡](/images/20261219-lizhi-yuanyin/fig3.png)
+
+先收藏，转给那个年底正在面试的同事。你们面试时被问离职原因，都是怎么答的？有没有被追问到冒汗的经历，评论区聊聊。回复「面试」领面试话术清单，免费的，慢慢攒。
+
